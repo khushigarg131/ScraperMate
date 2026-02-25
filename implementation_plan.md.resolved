@@ -1,0 +1,40 @@
+# Migrate OpenAI → Gemini (gemini-3-flash-preview)
+
+Replace the OpenAI SDK with the Google Generative AI SDK for the "Extract Data With AI" workflow executor. The only file that uses OpenAI is [ExtractDataWithAIExecutor.ts](file:///d:/scraper-flow-main/lib/workflow/executor/ExtractDataWithAIExecutor.ts).
+
+## Proposed Changes
+
+### Dependencies
+
+#### [MODIFY] [package.json](file:///d:/scraper-flow-main/package.json)
+- Remove `"openai"` dependency
+- Add `"@google/genai"` dependency (latest)
+
+---
+
+### Executor
+
+#### [MODIFY] [ExtractDataWithAIExecutor.ts](file:///d:/scraper-flow-main/lib/workflow/executor/ExtractDataWithAIExecutor.ts)
+- Replace `import OpenAI from "openai"` → `import { GoogleGenAI } from "@google/genai"`
+- Replace `new OpenAI({ apiKey })` → `new GoogleGenAI({ apiKey })`
+- Replace `openai.chat.completions.create(...)` → `ai.models.generateContent(...)` using:
+  - `model: "gemini-3-flash-preview"`
+  - `config.systemInstruction` for the system prompt
+  - `contents` combining the user content + prompt
+- Map response: `response.choices[0].message.content` → `response.text`
+- Token usage logging: Gemini uses `response.usageMetadata?.promptTokenCount` and `candidatesTokenCount`
+
+---
+
+### Environment
+
+#### [MODIFY] [.env](file:///d:/scraper-flow-main/.env)
+- Replace `OPENAI_API_KEY=...` with `GEMINI_API_KEY=...` (user already has this key)
+
+## Verification Plan
+
+### Automated Tests
+- Run `npm run build` to verify TypeScript compilation and Next.js build succeed
+
+### Manual Verification
+- After build succeeds, the user can test an "Extract Data With AI" workflow node with valid Gemini API credentials to confirm end-to-end functionality
